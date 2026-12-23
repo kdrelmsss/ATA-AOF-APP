@@ -13771,13 +13771,16 @@ async function submitProfilePdfZipUpload() {
   const GITHUB_KLASOR = ""; // MP3/MP4 ana dizindeyse "" kalsın, klasördeyse adını yaz
 
   const SUPABASE_URL = "https://xcmgydcqfoosxdtlxrpo.supabase.co";
-  const SUPABASE_KEY = "sb_publishable_k8XLSfNI_zL-bXjHCVtChA_m15Lapgs";
   const SUPABASE_BUCKET = "ATA AOF PDFLER";
+
+  // Supabase'deki dosyalarını buraya ekle (Yeni dosya yükledikçe altına bir satır ekleyebilirsin)
+  const SUPABASE_MANUEL_DOSYALAR = [
+    "ISL1103.UNITE 5.mp4"
+  ];
 
   async function tumMedyalariGetir() {
     const listeEl = document.getElementById("medya-listesi");
     let tumDosyalar = [];
-    let hatalar = [];
 
     // 1. GitHub'dan MP3 / MP4 çek
     try {
@@ -13800,61 +13803,28 @@ async function submitProfilePdfZipUpload() {
             }
           });
         }
-      } else {
-        hatalar.push("GitHub hata kodu: " + ghRes.status);
       }
-    } catch (e) {
-      hatalar.push("GitHub hatası: " + e.message);
-    }
+    } catch (e) {}
 
-    // 2. Supabase'den doğrudan API ile MP3 / MP4 çek
-    try {
-      const bucketEncoded = encodeURIComponent(SUPABASE_BUCKET);
-      const sbRes = await fetch(`${SUPABASE_URL}/storage/v1/object/list/${bucketEncoded}`, {
-        method: "POST",
-        headers: {
-          "apikey": SUPABASE_KEY,
-          "Authorization": `Bearer ${SUPABASE_KEY}`,
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({ prefix: "", limit: 100 })
-      });
-
-      if (sbRes.ok) {
-        const sbData = await sbRes.json();
-        sbData.forEach(dosya => {
-          const kucukAd = (dosya.name || "").toLowerCase();
-          if (kucukAd.endsWith(".mp3") || kucukAd.endsWith(".mp4")) {
-            const publicUrl = `${SUPABASE_URL}/storage/v1/object/public/${bucketEncoded}/${encodeURIComponent(dosya.name)}`;
-            tumDosyalar.push({
-              ad: dosya.name,
-              url: publicUrl,
-              kaynak: "Supabase",
-              tur: kucukAd.endsWith(".mp3") ? "audio" : "video"
-            });
-          }
+    // 2. Supabase dosyalarını doğrudan public URL ile ekle
+    const bucketEncoded = encodeURIComponent(SUPABASE_BUCKET);
+    SUPABASE_MANUEL_DOSYALAR.forEach(dosyaAdi => {
+      const kucukAd = dosyaAdi.toLowerCase();
+      if (kucukAd.endsWith(".mp3") || kucukAd.endsWith(".mp4")) {
+        const publicUrl = `${SUPABASE_URL}/storage/v1/object/public/${bucketEncoded}/${encodeURIComponent(dosyaAdi)}`;
+        tumDosyalar.push({
+          ad: dosyaAdi,
+          url: publicUrl,
+          kaynak: "Supabase",
+          tur: kucukAd.endsWith(".mp3") ? "audio" : "video"
         });
-      } else {
-        const errText = await sbRes.text();
-        hatalar.push("Supabase hata kodu: " + sbRes.status + " - " + errText);
       }
-    } catch (e) {
-      hatalar.push("Supabase hatası: " + e.message);
-    }
+    });
 
     // 3. Ekrana Listele
     listeEl.innerHTML = "";
-    if (hatalar.length > 0) {
-      const errDiv = document.createElement("div");
-      errDiv.style.cssText = "color:#ff6b6b; font-size:12px; margin-bottom:8px; word-break:break-word;";
-      errDiv.textContent = hatalar.join(" | ");
-      listeEl.appendChild(errDiv);
-    }
-
     if (tumDosyalar.length === 0) {
-      const empty = document.createElement("div");
-      empty.textContent = "Henüz MP3 veya MP4 dosyası bulunamadı.";
-      listeEl.appendChild(empty);
+      listeEl.textContent = "Henüz MP3 veya MP4 dosyası bulunamadı.";
       return;
     }
 
@@ -13877,6 +13847,6 @@ async function submitProfilePdfZipUpload() {
   }
 
   tumMedyalariGetir();
-      </script>
+</script>
 </body>
 </html>
