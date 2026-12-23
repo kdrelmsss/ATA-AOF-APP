@@ -9813,7 +9813,13 @@ function renderVideoStageForCurrentUnit(autoplayYt = false) {
   if (metaDurEl) metaDurEl.textContent = formatMmSs(inAppVideoEstDuration);
   if (metaSrcEl) metaSrcEl.textContent = saved ? "YouTube Video" : (inAppLecturerInfo.name ? inAppLecturerInfo.name.slice(0, 24) : (s?.audioUrl ? "GitHub Ses (MP3)" : (inAppLecturerInfo.gender === "male" ? "Erkek Eğitmen" : "Kadın Eğitmen")));
 
-  if (saved && saved.videoId && wrap) {
+  if (saved && saved.url && saved.url.includes(".mp4") && wrap) {
+  if (inAppVideoTimer) clearInterval(inAppVideoTimer);
+  if (inAppAnimFrameTimer) clearInterval(inAppAnimFrameTimer);
+  stopInAppTts();
+  inAppVideoPlaying = false;
+  wrap.innerHTML = `<video width="100%" height="100%" controls playsinline style="border-radius:12px; background:#000;"><source src="${saved.url}" type="video/mp4">Tarayıcınız video etiketini desteklemiyor.</video>`;
+} else if (saved && saved.videoId && wrap) {
     if (inAppVideoTimer) clearInterval(inAppVideoTimer);
     if (inAppAnimFrameTimer) clearInterval(inAppAnimFrameTimer);
     stopInAppTts();
