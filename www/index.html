@@ -13917,54 +13917,58 @@ async function submitProfilePdfZipUpload() {
 </div>
 
 <script>
-  const VIDEO_BUCKET = 'ATA AOF PDFLER';
+const VIDEO_BUCKET = 'ATA AOF PDFLER';
 
-  async function openVideoModal() {
-    document.getElementById('videoModal').style.display = 'flex';
-    const listArea = document.getElementById('videoListArea');
-    listArea.innerHTML = 'Videolar yükleniyor...';
+async function openVideoModal() {
+  document.getElementById('videoModal').style.display = 'flex';
+  const listArea = document.getElementById('videoListArea');
+  listArea.innerHTML = 'Videolar yükleniyor...';
 
-    const client = window.supabaseClient || (window.supabaseBridge && window.supabaseBridge.client);
-    if (!client) {
-      listArea.innerHTML = 'Supabase bağlantısı bulunamadı.';
-      return;
-    }
-
-    const { data, error } = await client.storage.from(VIDEO_BUCKET).list('', { limit: 100 });
-    if (error) {
-      listArea.innerHTML = 'Hata: ' + error.message;
-      return;
-    }
-
-    const videos = (data || []).filter(f => f.name && f.name.toLowerCase().endsWith('.mp4'));
-    if (videos.length === 0) {
-      listArea.innerHTML = 'Bucket içinde .mp4 video bulunamadı.';
-      return;
-    }
-
-    listArea.innerHTML = '';
-    videos.forEach(file => {
-      const { data: urlData } = client.storage.from(VIDEO_BUCKET).getPublicUrl(file.name);
-      const btn = document.createElement('button');
-      btn.className = 'video-item-btn';
-      btn.textContent = '▶ ' + file.name.replace('.mp4', '').replace(/_/g, ' ');
-      btn.onclick = () => {
-        const player = document.getElementById('modalVideoPlayer');
-        player.src = urlData.publicUrl;
-        player.style.display = 'block';
-        player.play();
-      };
-      listArea.appendChild(btn);
-    });
+  const client = window.supabaseClient || (typeof supabaseClient !== 'undefined' ? supabaseClient : null) || (window.supabaseBridge && window.supabaseBridge.client);
+  if (!client) {
+    listArea.innerHTML = 'Supabase bağlantısı bulunamadı.';
+    return;
   }
 
-  function closeVideoModal() {
-    const player = document.getElementById('modalVideoPlayer');
-    player.pause();
-    player.src = '';
-    player.style.display = 'none';
-    document.getElementById('videoModal').style.display = 'none';
+  const { data, error } = await client.storage.from(VIDEO_BUCKET).list('', {
+    limit: 100,
+    sortBy: { column: 'name', order: 'asc' }
+  });
+
+  if (error) {
+    listArea.innerHTML = 'Hata: ' + error.message;
+    return;
   }
+
+  const videos = (data || []).filter(f => f.name && /\.(mp4|webm|mov|m4v)$/i.test(f.name));
+  if (videos.length === 0) {
+    listArea.innerHTML = 'Bucket içinde .mp4 video bulunamadı.';
+    return;
+  }
+
+  listArea.innerHTML = '';
+  videos.forEach(file => {
+    const { data: urlData } = client.storage.from(VIDEO_BUCKET).getPublicUrl(file.name);
+    const btn = document.createElement('button');
+    btn.className = 'video-item-btn';
+    btn.textContent = '▶ ' + file.name.replace(/\.[^/.]+$/, '').replace(/[_-]+/g, ' ');
+    btn.onclick = () => {
+      const player = document.getElementById('modalVideoPlayer');
+      player.src = urlData.publicUrl;
+      player.style.display = 'block';
+      player.play();
+    };
+    listArea.appendChild(btn);
+  });
+}
+
+function closeVideoModal() {
+  const player = document.getElementById('modalVideoPlayer');
+  player.pause();
+  player.src = '';
+  player.style.display = 'none';
+  document.getElementById('videoModal').style.display = 'none';
+}
 </script>
 </body>
 </html>
