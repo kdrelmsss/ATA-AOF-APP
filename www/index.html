@@ -9813,7 +9813,17 @@ function renderVideoStageForCurrentUnit(autoplayYt = false) {
   if (metaDurEl) metaDurEl.textContent = formatMmSs(inAppVideoEstDuration);
   if (metaSrcEl) metaSrcEl.textContent = saved ? "YouTube Video" : (inAppLecturerInfo.name ? inAppLecturerInfo.name.slice(0, 24) : (s?.audioUrl ? "GitHub Ses (MP3)" : (inAppLecturerInfo.gender === "male" ? "Erkek Eğitmen" : "Kadın Eğitmen")));
 
-  if (saved && saved.url && saved.url.includes(".mp4") && wrap) {
+  const autoMp4Url = (selectedCourse === "ISL1103" && v.unitNo == 5)
+  ? "https://xcmgydcqfoosxdtlxrpo.supabase.co/storage/v1/object/public/ATA%20AOF%20PDFLER/ISL1103_UNITE_5.mp4"
+  : (saved && saved.url && saved.url.includes(".mp4") ? saved.url : "");
+
+if (autoMp4Url && wrap) {
+  if (inAppVideoTimer) clearInterval(inAppVideoTimer);
+  if (inAppAnimFrameTimer) clearInterval(inAppAnimFrameTimer);
+  stopInAppTts();
+  inAppVideoPlaying = false;
+  wrap.innerHTML = `<video width="100%" height="100%" controls playsinline style="border-radius:12px; background:#000;"><source src="${autoMp4Url}" type="video/mp4">Tarayıcınız video etiketini desteklemiyor.</video>`;
+} else if (saved && saved.videoId && wrap) {
   if (inAppVideoTimer) clearInterval(inAppVideoTimer);
   if (inAppAnimFrameTimer) clearInterval(inAppAnimFrameTimer);
   stopInAppTts();
