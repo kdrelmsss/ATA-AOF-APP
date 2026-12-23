@@ -13854,5 +13854,120 @@ async function submitProfilePdfZipUpload() {
     Tarayıcınız video etiketini desteklemiyor.
   </video>
   </div>
+  <!-- Supabase Video Oynatıcı Modülü -->
+<style>
+  #videoFabBtn {
+    position: fixed;
+    right: 16px;
+    bottom: 84px;
+    z-index: 9998;
+    background: #e11d48;
+    color: #fff;
+    border: none;
+    border-radius: 999px;
+    padding: 10px 16px;
+    font-size: 14px;
+    font-weight: 700;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.4);
+    cursor: pointer;
+  }
+  #videoModal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    background: rgba(0,0,0,0.75);
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  #videoModalBox {
+    width: 100%;
+    max-width: 440px;
+    max-height: 85vh;
+    overflow-y: auto;
+    background: #18181b;
+    color: #fff;
+    border-radius: 14px;
+    padding: 16px;
+    border: 1px solid #3f3f46;
+  }
+  .video-item-btn {
+    width: 100%;
+    text-align: left;
+    background: #27272a;
+    color: #fff;
+    border: 1px solid #3f3f46;
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+    cursor: pointer;
+    font-size: 14px;
+  }
+</style>
+
+<button id="videoFabBtn" onclick="openVideoModal()">🎬 Videolar</button>
+
+<div id="videoModal">
+  <div id="videoModalBox">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <strong>Ders Videoları</strong>
+      <button onclick="closeVideoModal()" style="background:none;border:none;color:#fff;font-size:20px;cursor:pointer;">✕</button>
+    </div>
+    <video id="modalVideoPlayer" controls style="width:100%;border-radius:10px;display:none;margin-bottom:12px;background:#000;"></video>
+    <div id="videoListArea" style="font-size:14px;color:#a1a1aa;">Yükleniyor...</div>
+  </div>
+</div>
+
+<script>
+  const VIDEO_BUCKET = 'ATA AOF PDFLER';
+
+  async function openVideoModal() {
+    document.getElementById('videoModal').style.display = 'flex';
+    const listArea = document.getElementById('videoListArea');
+    listArea.innerHTML = 'Videolar yükleniyor...';
+
+    const client = window.supabaseClient || (window.supabaseBridge && window.supabaseBridge.client);
+    if (!client) {
+      listArea.innerHTML = 'Supabase bağlantısı bulunamadı.';
+      return;
+    }
+
+    const { data, error } = await client.storage.from(VIDEO_BUCKET).list('', { limit: 100 });
+    if (error) {
+      listArea.innerHTML = 'Hata: ' + error.message;
+      return;
+    }
+
+    const videos = (data || []).filter(f => f.name && f.name.toLowerCase().endsWith('.mp4'));
+    if (videos.length === 0) {
+      listArea.innerHTML = 'Bucket içinde .mp4 video bulunamadı.';
+      return;
+    }
+
+    listArea.innerHTML = '';
+    videos.forEach(file => {
+      const { data: urlData } = client.storage.from(VIDEO_BUCKET).getPublicUrl(file.name);
+      const btn = document.createElement('button');
+      btn.className = 'video-item-btn';
+      btn.textContent = '▶ ' + file.name.replace('.mp4', '').replace(/_/g, ' ');
+      btn.onclick = () => {
+        const player = document.getElementById('modalVideoPlayer');
+        player.src = urlData.publicUrl;
+        player.style.display = 'block';
+        player.play();
+      };
+      listArea.appendChild(btn);
+    });
+  }
+
+  function closeVideoModal() {
+    const player = document.getElementById('modalVideoPlayer');
+    player.pause();
+    player.src = '';
+    player.style.display = 'none';
+    document.getElementById('videoModal').style.display = 'none';
+  }
+</script>
 </body>
 </html>
